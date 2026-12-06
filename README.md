@@ -1,8 +1,9 @@
-# settlement-db
+# 정산 DB 운영 실습 PostgreSQL
 
-콘텐츠 유통사의 다중 플랫폼 정산 구조를 PostgreSQL로 옮긴 개인 프로젝트입니다.
-실무에서 엑셀로 관리하던 정산 데이터를 정규화된 테이블로 설계하고, 대량 적재 · 조회 · 성능 개선 · 잠금 분석 · 백업/복구 검증까지 직접 수행했습니다.
-(실제 데이터가 아닌, 실무 정산 구조를 본뜬 합성 데이터를 직접 생성하여 사용했습니다.)
+정산 구조를 단순화한 예제(플랫폼·곡·계약·매출·정산)로 PostgreSQL 운영 기본기를 실습한 개인 프로젝트
+
+- 대량 적재 · 조회 · 실행계획과 인덱스 · 잠금 분석 · 백업/복구 검증을 직접 수행하고 기록
+- 데이터는 generate.py로 생성한 합성 데이터 (실데이터 아님)
 
 ## 환경
 
@@ -12,7 +13,8 @@
 
 ## 스키마
 
-기준 정보 테이블 3개와 거래 테이블 2개로 나눴습니다. 원본 매출(sales_raw)과 정산 결과(settlement)를 분리해 원본은 수정하지 않고 재정산과 추적이 가능하도록 했습니다.
+기준 정보 테이블 3개와 거래 테이블 2개로 나눔 
+원본 매출(sales_raw)과 정산 결과(settlement)를 분리해 원본은 수정하지 않고 재정산과 추적이 가능하도록 함
 
 ```
 platform ─┐
@@ -75,7 +77,7 @@ content ──┤                     ├─→ settlement
 
 ### 3. 실행계획과 인덱스
 
-플랫폼×곡 조회의 실행계획을 확인하니 외래키 칸에 인덱스가 없어 전체를 읽고 있었고, 복합 인덱스를 추가했습니다.
+플랫폼×곡 조회의 실행계획을 확인하니 외래키 칸에 인덱스가 없어 전체를 읽고 있었고, 복합 인덱스를 추가
 
 | | 실행계획 | 읽고 버린 행 | Execution Time |
 |---|---|---|---|
@@ -90,7 +92,7 @@ CREATE INDEX idx_sales_platform_content ON sales_raw (platform_id, content_id);
 
 ### 4. 트랜잭션과 잠금
 
-두 세션에서 같은 정산 행을 동시에 수정하는 상황을 재현했습니다.
+두 세션에서 같은 정산 행을 동시에 수정하는 상황을 재현
 
 - 커밋 전 변경은 다른 세션에 보이지 않음을 확인
 - `pg_stat_activity`와 `pg_blocking_pids()`로 대기 중인 세션과 막고 있는 세션을 식별
@@ -117,4 +119,4 @@ docker exec -it juice-db psql -U postgres -d settlement -f /tmp/data/load.sql
 docker exec -it juice-db psql -U postgres -d settlement -f /tmp/data/V2__add_sales_index.sql
 ```
 
-수치는 기본 GitHub Codespace 환경 기준이며 실행 환경에 따라 달라질 수 있습니다.
+수치는 기본 GitHub Codespace 환경 기준이며 실행 환경에 따라 달라질 수 있음
